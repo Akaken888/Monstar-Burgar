@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#C0392B" />
+  <title>Pembayaran — Monstar Burgers</title>
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 16px; -webkit-text-size-adjust: 100%; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #FDF6EC;
+      color: #1A1A1A;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px 40px;
+    }
+    button { font-family: inherit; cursor: pointer; border: none; }
+
+    /* ── Layout ── */
+    .pay-wrap {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* ── Header ── */
+    .pay-header {
+      text-align: center;
+    }
+    .pay-header__logo { font-size: 40px; }
+    .pay-header__brand {
+      font-size: 20px;
+      font-weight: 800;
+      color: #C0392B;
+      margin-top: 4px;
+    }
+    .pay-header__nomor {
+      font-size: 14px;
+      color: #6B7280;
+      margin-top: 2px;
+      font-weight: 500;
+    }
+
+    /* ── Status Banner ── */
+    .status-banner {
+      border-radius: 12px;
+      padding: 16px 20px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: all .4s ease;
+    }
+    .status-banner--waiting {
+      background: #FEF9C3;
+      color: #854D0E;
+      border: 2px solid #FDE68A;
+    }
+    .status-banner--confirmed {
+      background: #D1FAE5;
+      color: #065F46;
+      border: 2px solid #A7F3D0;
+    }
+    .status-banner--expired {
+      background: #FEE2E2;
+      color: #991B1B;
+      border: 2px solid #FECACA;
+    }
+    .status-banner__dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+      animation: pulse 1.5s infinite;
+    }
+    .status-banner--confirmed .status-banner__dot,
+    .status-banner--expired .status-banner__dot { animation: none; }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: .3; }
+    }
+
+    /* ── Countdown ── */
+    .countdown-wrap {
+      background: #fff;
+      border: 1px solid #E5E0D8;
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 1px 3px rgba(0,0,0,.06);
+    }
+    .countdown-label {
+      font-size: 13px;
+      color: #6B7280;
+      font-weight: 500;
+    }
+    .countdown-timer {
+      font-size: 22px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: #C0392B;
+      letter-spacing: 1px;
+    }
+    .countdown-timer--urgent { color: #EF4444; animation: blink .8s step-end infinite; }
+    @keyframes blink { 50% { opacity: .4; } }
+    .countdown-timer--done { color: #9CA3AF; }
+
+    /* ── QR Section ── */
+    .qr-section {
+      background: #fff;
+      border-radius: 16px;
+      border: 1px solid #E5E0D8;
+      padding: 24px 20px;
+      text-align: center;
+      box-shadow: 0 1px 3px rgba(0,0,0,.06);
+    }
+    .qr-section__title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      color: #6B7280;
+      margin-bottom: 16px;
+    }
+    .qr-img {
+      max-width: 240px;
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 8px;
+      border: 2px solid #E5E0D8;
+      object-fit: contain;
+      display: block;
+      margin: 0 auto;
+    }
+    .qr-placeholder {
+      width: 240px;
+      aspect-ratio: 1;
+      background: #F9F3E8;
+      border: 2px dashed #E5E0D8;
+      border-radius: 8px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: #9CA3AF;
+      font-size: 13px;
+    }
+    .qr-placeholder__icon { font-size: 48px; }
+    .qr-section__hint {
+      margin-top: 12px;
+      font-size: 13px;
+      color: #6B7280;
+      line-height: 1.5;
+    }
+    .qr-section__amount {
+      margin-top: 12px;
+      font-size: 26px;
+      font-weight: 800;
+      color: #C0392B;
+    }
+
+    /* ── Ringkasan ── */
+    .summary-card {
+      background: #fff;
+      border-radius: 12px;
+      border: 1px solid #E5E0D8;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,.06);
+    }
+    .summary-card__header {
+      padding: 14px 20px;
+      font-weight: 700;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      color: #6B7280;
+      border-bottom: 1px solid #E5E0D8;
+      background: #F9F3E8;
+    }
+    .summary-card__body { padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; }
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 14px;
+    }
+    .summary-row__name { color: #374151; flex: 1; }
+    .summary-row__qty {
+      background: #FADBD8;
+      color: #C0392B;
+      border-radius: 9999px;
+      padding: 1px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .summary-row__price { font-weight: 700; color: #1A1A1A; flex-shrink: 0; }
+    .summary-divider { border: none; border-top: 1px solid #E5E0D8; margin: 4px 0; }
+    .summary-total {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+    }
+    .summary-total__label { font-size: 15px; }
+    .summary-total__amount { font-size: 20px; color: #C0392B; }
+    .summary-catatan {
+      margin-top: 4px;
+      font-size: 12px;
+      color: #6B7280;
+      font-style: italic;
+      background: #F9F3E8;
+      padding: 8px 12px;
+      border-radius: 8px;
+    }
+
+    /* ── Info ── */
+    .info-box {
+      background: #FEF3C7;
+      border: 1px solid #FCD34D;
+      border-radius: 12px;
+      padding: 16px;
+      font-size: 13px;
+      color: #92400E;
+      line-height: 1.6;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    .info-box__icon { font-size: 20px; flex-shrink: 0; }
+
+    /* ── Confirmed state ── */
+    .confirmed-box {
+      background: #D1FAE5;
+      border: 2px solid #A7F3D0;
+      border-radius: 16px;
+      padding: 32px 20px;
+      text-align: center;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .confirmed-box__icon { font-size: 72px; }
+    .confirmed-box__title { font-size: 22px; font-weight: 800; color: #065F46; }
+    .confirmed-box__sub { font-size: 14px; color: #047857; line-height: 1.5; }
+
+    /* ── Expired state ── */
+    .expired-box {
+      background: #FEE2E2;
+      border: 2px solid #FECACA;
+      border-radius: 16px;
+      padding: 32px 20px;
+      text-align: center;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .expired-box__icon { font-size: 72px; }
+    .expired-box__title { font-size: 22px; font-weight: 800; color: #991B1B; }
+    .expired-box__sub { font-size: 14px; color: #B91C1C; line-height: 1.5; }
+
+    /* ── Button ── */
+    .btn-back {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 14px;
+      border-radius: 12px;
+      background: #C0392B;
+      color: #fff;
+      font-weight: 700;
+      font-size: 16px;
+      min-height: 52px;
+      transition: background .15s;
+      text-decoration: none;
+    }
+    .btn-back:hover { background: #922B21; }
+    .btn-secondary {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 14px;
+      border-radius: 12px;
+      background: transparent;
+      border: 2px solid #C0392B;
+      color: #C0392B;
+      font-weight: 700;
+      font-size: 16px;
+      min-height: 52px;
+      transition: all .15s;
+    }
+    .btn-secondary:hover { background: #FADBD8; }
+
+    /* ── Responsive ── */
+    @media (min-width: 480px) {
+      .qr-img, .qr-placeholder { max-width: 280px; width: 280px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="pay-wrap" id="payWrap">
+
+    <!-- Header -->
+    <div class="pay-header">
+      <div class="pay-header__logo">🍔</div>
+      <div class="pay-header__brand" id="payBrand">Monstar Burgers</div>
+      <div class="pay-header__nomor" id="payNomor">Memuat pesanan…</div>
+    </div>
+
+    <!-- Status Banner -->
+    <div class="status-banner status-banner--waiting" id="statusBanner">
+      <div class="status-banner__dot"></div>
+      <span id="statusText">Menunggu Pembayaran</span>
+    </div>
+
+    <!-- Countdown -->
+    <div class="countdown-wrap" id="countdownWrap">
+      <div>
+        <div class="countdown-label">Batas waktu pembayaran</div>
+        <div style="font-size:12px;color:#9CA3AF;" id="expiredAt"></div>
+      </div>
+      <div class="countdown-timer" id="countdownTimer">15:00</div>
+    </div>
+
+    <!-- QR Code -->
+    <div class="qr-section" id="qrSection">
+      <div class="qr-section__title">Scan QR untuk Bayar</div>
+      <div id="qrContainer">
+        <div class="qr-placeholder">
+          <span class="qr-placeholder__icon">📲</span>
+          <span>QR belum diatur oleh pemilik</span>
+        </div>
+      </div>
+      <div class="qr-section__amount" id="qrAmount">Rp0</div>
+      <div class="qr-section__hint">
+        Scan dengan aplikasi bank atau dompet digital.<br>
+        Pastikan nominal sesuai dengan total di atas.
+      </div>
+    </div>
+
+    <!-- Ringkasan Pesanan -->
+    <div class="summary-card" id="summaryCard">
+      <div class="summary-card__header">Ringkasan Pesanan</div>
+      <div class="summary-card__body" id="summaryBody">
+        <!-- Render via JS -->
+      </div>
+    </div>
+
+    <!-- Info box -->
+    <div class="info-box">
+      <span class="info-box__icon">ℹ️</span>
+      <span>Pembayaran dikonfirmasi oleh kasir setelah transfer berhasil. Halaman ini otomatis terupdate. Jangan tutup halaman ini sebelum menerima konfirmasi.</span>
+    </div>
+
+    <!-- Confirmed Box (tersembunyi) -->
+    <div class="confirmed-box" id="confirmedBox">
+      <div class="confirmed-box__icon">✅</div>
+      <div class="confirmed-box__title">Pembayaran Dikonfirmasi!</div>
+      <div class="confirmed-box__sub" id="confirmedSub">
+        Pesananmu sedang diproses oleh dapur.<br>
+        Silakan menunggu namamu dipanggil.
+      </div>
+    </div>
+
+    <!-- Expired Box (tersembunyi) -->
+    <div class="expired-box" id="expiredBox">
+      <div class="expired-box__icon">⏰</div>
+      <div class="expired-box__title">Waktu Pembayaran Habis</div>
+      <div class="expired-box__sub">
+        Pesanan ini telah kedaluwarsa karena melewati batas waktu pembayaran.
+        Silakan buat pesanan baru.
+      </div>
+    </div>
+
+    <!-- Tombol aksi -->
+    <div id="actionBtns" style="display:flex;flex-direction:column;gap:12px;">
+      <a href="index.html" class="btn-back" id="backBtn">← Kembali ke Menu</a>
+    </div>
+
+  </div>
+
+  <script>
+  // ── Semua vanilla JS, tidak pakai ES module agar bisa jalan di file://
+  // ── Tidak import apapun, baca langsung dari localStorage
+
+  const KEYS = {
+    ORDERS: 'mb_orders',
+    PAYMENTS: 'mb_payments',
+    SETTINGS: 'mb_settings',
+  };
+
+  // ── Helpers ──
+  function formatRupiah(n) {
+    return 'Rp' + Number(n).toLocaleString('id-ID');
+  }
+
+  function getParam(key) {
+    // Baca dari URL hash karena file:// tidak support URLSearchParams dgn baik
+    // Format: payment.html?order=MB-xxx atau payment.html#order=MB-xxx
+    const search = location.search || location.hash.replace('#', '?');
+    const params = new URLSearchParams(search.startsWith('?') ? search : '?' + search);
+    return params.get(key);
+  }
+
+  function readLS(key) {
+    try { return JSON.parse(localStorage.getItem(key)) || []; } catch { return []; }
+  }
+
+  function readLSObj(key, def = {}) {
+    try { return JSON.parse(localStorage.getItem(key)) || def; } catch { return def; }
+  }
+
+  // ── State ──
+  let nomorPesanan = getParam('order');
+  let countdownInterval = null;
+  let pollInterval = null;
+  let isConfirmed = false;
+  let isExpired = false;
+  let expiredTimestamp = null;
+
+  // ── Init ──
+  function init() {
+    if (!nomorPesanan) {
+      showError('Nomor pesanan tidak ditemukan. Kembali ke halaman utama.');
+      return;
+    }
+
+    const orders = readLS(KEYS.ORDERS);
+    const order = orders.find(o => o.nomorPesanan === nomorPesanan);
+    if (!order) {
+      showError('Pesanan tidak ditemukan. Mungkin sudah expired atau dibatalkan.');
+      return;
+    }
+
+    const payments = readLS(KEYS.PAYMENTS);
+    const payment = payments.find(p => p.nomorPesanan === nomorPesanan);
+
+    // Render info statis
+    document.getElementById('payNomor').textContent = nomorPesanan;
+    renderQR();
+    renderSummary(order, payment);
+    updateStatus(payment);
+
+    // Hitung expired time: waktuMasuk + batasWaktu
+    const settings = readLSObj(KEYS.SETTINGS, { batasWaktuMenit: 15 });
+    const batasMenit = settings.batasWaktuMenit || 15;
+    const waktuMasuk = new Date(order.waktuMasuk).getTime();
+    expiredTimestamp = waktuMasuk + (batasMenit * 60 * 1000);
+
+    // Set label expired at
+    const expDate = new Date(expiredTimestamp);
+    document.getElementById('expiredAt').textContent =
+      'Batas: ' + expDate.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' });
+
+    // Jika sudah confirmed/expired, langsung tampilkan state final
+    if (payment && payment.status === 'Lunas') {
+      setConfirmed(payment);
+      return;
+    }
+
+    if (Date.now() > expiredTimestamp) {
+      setExpired();
+      return;
+    }
+
+    // Start countdown
+    startCountdown();
+
+    // Polling setiap 5 detik
+    pollInterval = setInterval(poll, 5000);
+  }
+
+  // ── Render QR ──
+  function renderQR() {
+    const settings = readLSObj(KEYS.SETTINGS, {});
+    const container = document.getElementById('qrContainer');
+    if (settings.qrImage) {
+      container.innerHTML = `<img class="qr-img" src="${settings.qrImage}" alt="QR Code QRIS" />`;
+    }
+    // Jika tidak ada, biarkan placeholder default
+  }
+
+  // ── Render Ringkasan ──
+  function renderSummary(order, payment) {
+    const body = document.getElementById('summaryBody');
+    if (!body) return;
+
+    let html = '';
+    order.items.forEach(item => {
+      html += `
+        <div class="summary-row">
+          <span class="summary-row__name">${esc(item.nama)}</span>
+          <span class="summary-row__qty">${item.jumlah}×</span>
+          <span class="summary-row__price">${formatRupiah(item.harga * item.jumlah)}</span>
+        </div>`;
+    });
+
+    if (order.catatan) {
+      html += `<div class="summary-catatan">📝 ${esc(order.catatan)}</div>`;
+    }
+
+    html += `<hr class="summary-divider" />
+      <div class="summary-total">
+        <span class="summary-total__label">Total</span>
+        <span class="summary-total__amount">${formatRupiah(order.total)}</span>
+      </div>`;
+
+    body.innerHTML = html;
+
+    // Update amount di QR section
+    document.getElementById('qrAmount').textContent = formatRupiah(order.total);
+  }
+
+  // ── Countdown ──
+  function startCountdown() {
+    function tick() {
+      const remaining = expiredTimestamp - Date.now();
+      const timer = document.getElementById('countdownTimer');
+
+      if (remaining <= 0) {
+        clearInterval(countdownInterval);
+        if (!isConfirmed) setExpired();
+        return;
+      }
+
+      const menit = Math.floor(remaining / 60000);
+      const detik = Math.floor((remaining % 60000) / 1000);
+      const display = `${String(menit).padStart(2,'0')}:${String(detik).padStart(2,'0')}`;
+
+      if (timer) {
+        timer.textContent = display;
+        if (remaining < 2 * 60 * 1000) {
+          timer.className = 'countdown-timer countdown-timer--urgent';
+        }
+      }
+    }
+
+    tick(); // langsung jalankan sekali
+    countdownInterval = setInterval(tick, 1000);
+  }
+
+  // ── Polling status ──
+  function poll() {
+    if (isConfirmed || isExpired) {
+      clearInterval(pollInterval);
+      return;
+    }
+
+    const payments = readLS(KEYS.PAYMENTS);
+    const payment = payments.find(p => p.nomorPesanan === nomorPesanan);
+
+    if (payment && payment.status === 'Lunas') {
+      setConfirmed(payment);
+    } else if (Date.now() > expiredTimestamp) {
+      setExpired();
+    }
+  }
+
+  // ── Status update ──
+  function updateStatus(payment) {
+    const banner = document.getElementById('statusBanner');
+    const text = document.getElementById('statusText');
+    if (!payment) return;
+
+    if (payment.status === 'Lunas') {
+      banner.className = 'status-banner status-banner--confirmed';
+      text.textContent = 'Pembayaran Dikonfirmasi ✅';
+    } else if (payment.status === 'Menunggu Konfirmasi') {
+      banner.className = 'status-banner status-banner--waiting';
+      text.textContent = 'Menunggu Konfirmasi Kasir…';
+    }
+  }
+
+  function setConfirmed(payment) {
+    isConfirmed = true;
+    clearInterval(countdownInterval);
+    clearInterval(pollInterval);
+
+    // Update banner
+    const banner = document.getElementById('statusBanner');
+    const text = document.getElementById('statusText');
+    banner.className = 'status-banner status-banner--confirmed';
+    text.textContent = 'Pembayaran Dikonfirmasi ✅';
+
+    // Sembunyikan countdown & QR
+    document.getElementById('countdownWrap').style.display = 'none';
+    document.getElementById('qrSection').style.display = 'none';
+
+    // Tampilkan confirmed box
+    const box = document.getElementById('confirmedBox');
+    box.style.display = 'flex';
+
+    // Update sub text dengan waktu konfirmasi
+    if (payment.waktuVerifikasi) {
+      const tKonfirmasi = new Date(payment.waktuVerifikasi).toLocaleTimeString('id-ID', {
+        hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta'
+      });
+      document.getElementById('confirmedSub').innerHTML =
+        `Dikonfirmasi pukul ${tKonfirmasi}.<br>Pesananmu sedang diproses dapur.<br>Silakan menunggu namamu dipanggil.`;
+    }
+
+    // Update tombol
+    document.getElementById('actionBtns').innerHTML = `
+      <a href="index.html" class="btn-back">🏠 Kembali ke Menu</a>
+    `;
+  }
+
+  function setExpired() {
+    isExpired = true;
+    clearInterval(countdownInterval);
+    clearInterval(pollInterval);
+
+    const banner = document.getElementById('statusBanner');
+    const text = document.getElementById('statusText');
+    banner.className = 'status-banner status-banner--expired';
+    text.textContent = '⏰ Waktu Pembayaran Habis';
+
+    document.getElementById('countdownWrap').style.display = 'none';
+    document.getElementById('qrSection').style.display = 'none';
+
+    const timer = document.getElementById('countdownTimer');
+    if (timer) { timer.textContent = '00:00'; timer.className = 'countdown-timer countdown-timer--done'; }
+
+    const box = document.getElementById('expiredBox');
+    box.style.display = 'flex';
+
+    document.getElementById('actionBtns').innerHTML = `
+      <a href="index.html" class="btn-back">🔄 Pesan Ulang</a>
+    `;
+  }
+
+  function showError(msg) {
+    document.getElementById('payNomor').textContent = 'Error';
+    document.getElementById('statusBanner').className = 'status-banner status-banner--expired';
+    document.getElementById('statusText').textContent = msg;
+    document.getElementById('countdownWrap').style.display = 'none';
+    document.getElementById('qrSection').style.display = 'none';
+    document.getElementById('summaryCard').style.display = 'none';
+  }
+
+  function esc(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  // ── Jalankan saat halaman siap ──
+  document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>

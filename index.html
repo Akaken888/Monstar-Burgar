@@ -327,6 +327,51 @@
           <button type="button" class="btn btn--primary btn--sm" id="addMenuBtn">+ Tambah Menu</button>
         </div>
         <div class="menu-manage-list" id="menuManageList" aria-label="Daftar item menu"></div>
+
+        <!-- Pengaturan QR QRIS -->
+        <div style="padding:0 16px 32px;">
+          <div style="border-top:2px solid var(--color-border);padding-top:24px;margin-top:8px;">
+            <h3 style="font-size:16px;font-weight:700;margin-bottom:16px;">⚙️ Pengaturan Pembayaran QRIS</h3>
+            <div style="background:var(--color-surface);border-radius:12px;border:1px solid var(--color-border);padding:20px;display:flex;flex-direction:column;gap:16px;">
+
+              <!-- Preview QR -->
+              <div id="qrPreviewWrap" style="text-align:center;">
+                <div id="qrCurrentPreview" style="color:var(--color-text-muted);font-size:13px;">
+                  Belum ada QR code tersimpan.
+                </div>
+              </div>
+
+              <!-- Upload QR -->
+              <div class="form-group">
+                <label for="qrFileInput" class="form-label">Upload Gambar QR Code QRIS</label>
+                <p style="font-size:12px;color:var(--color-text-muted);margin-bottom:8px;">
+                  Upload foto/screenshot QR code dari aplikasi bank atau QRIS Anda. Format: JPG/PNG.
+                </p>
+                <input type="file" id="qrFileInput" accept="image/*"
+                  style="display:none;" aria-label="Upload QR code" />
+                <button type="button" class="btn btn--outline btn--full" id="qrUploadBtn">
+                  📷 Pilih Gambar QR Code
+                </button>
+              </div>
+
+              <!-- Batas waktu -->
+              <div class="form-group">
+                <label for="batasWaktuInput" class="form-label">
+                  Batas Waktu Pembayaran (menit)
+                </label>
+                <input type="number" id="batasWaktuInput" class="form-input"
+                  min="5" max="60" value="15" style="max-width:120px;" />
+              </div>
+
+              <button type="button" class="btn btn--primary" id="saveQrSettingsBtn">
+                💾 Simpan Pengaturan
+              </button>
+              <p id="qrSettingsSaved" style="color:#059669;font-weight:600;font-size:13px;display:none;">
+                ✅ Pengaturan tersimpan!
+              </p>
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- ─── HALAMAN PESAN (customer) ──────────────────────── -->

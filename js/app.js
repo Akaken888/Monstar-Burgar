@@ -5,7 +5,7 @@
 
 import { initStorage, getOrdersByCustomer, getPaymentByNomor,
   generateNomorPesanan, saveOrder, savePayment, appendAuditLog,
-  getMenu, getMenuById,
+  getMenu, getMenuById, getSettings, saveSettings,
 } from './storage.js';
 import {
   renderLoginPage, bindLoginEvents,
@@ -98,6 +98,7 @@ function navigate(page) {
       break;
     case 'menu':
       renderMenuManage(openEditMenuModal, openAddMenuModal);
+      renderQrSettingsPreview();
       break;
     case 'customer-pesan':
       renderCustMenuGrid();
@@ -383,9 +384,11 @@ function bindCustOrderForm() {
       renderCustMenuGrid();
       form.reset();
 
-      // Tampilkan konfirmasi via modal
-      openModal('Pesanan Berhasil! 🎉', buildOrderConfirmBody(nomorPesanan, total, verifiedItems));
-      showToast(`✅ Pesanan ${nomorPesanan} dikirim!`, 'success');
+      // Redirect ke halaman pembayaran
+      showToast(`✅ Pesanan ${nomorPesanan} dikirim! Menuju halaman bayar…`, 'success');
+      setTimeout(() => {
+        window.location.href = `payment.html?order=${encodeURIComponent(nomorPesanan)}`;
+      }, 800);
 
     } catch (err) {
       if (errorEl) { errorEl.textContent = err.message; errorEl.hidden = false; }
@@ -640,6 +643,88 @@ function openEditMenuModal(item) {
   }, 50);
 }
 
+// ─── QR Settings ──────────────────────────────────────────────────────────────
+
+function renderQrSettingsPreview() {
+  const settings = getSettings();
+  const wrap = document.getElementById('qrCurrentPreview');
+  const batasInput = document.getElementById('batasWaktuInput');
+
+  if (batasInput) batasInput.value = settings.batasWaktuMenit || 15;
+
+  if (!wrap) return;
+  if (settings.qrImage) {
+    wrap.innerHTML = `
+      <img src="${settings.qrImage}" alt="QR Code tersimpan"
+        style="max-width:180px;width:100%;border-radius:8px;border:2px solid var(--color-border);margin-bottom:8px;" />
+      <div style="font-size:12px;color:#059669;font-weight:600;">✅ QR Code sudah diatur</div>`;
+  } else {
+    wrap.innerHTML = `<div style="color:var(--color-text-muted);font-size:13px;">Belum ada QR code tersimpan.</div>`;
+  }
+}
+
+function bindQrSettings() {
+  const uploadBtn  = document.getElementById('qrUploadBtn');
+  const fileInput  = document.getElementById('qrFileInput');
+  const saveBtn    = document.getElementById('saveQrSettingsBtn');
+  const savedMsg   = document.getElementById('qrSettingsSaved');
+
+  // Tombol pilih file → trigger input file
+  uploadBtn?.addEventListener('click', () => fileInput?.click());
+
+  // Saat file dipilih → konversi ke base64 dan preview
+  fileInput?.addEventListener('change', () => {
+    const file = fileInput.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      showToast('Pilih file gambar (JPG/PNG).', 'error');
+      return;
+    }
+    if (file.size > 500 * 1024) {
+      showToast('Ukuran gambar max 500 KB.', 'error');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const base64 = e.target.result;
+      const wrap = document.getElementById('qrCurrentPreview');
+      if (wrap) {
+        wrap.innerHTML = `
+          <img src="${base64}" alt="Preview QR"
+            style="max-width:180px;width:100%;border-radius:8px;border:2px solid var(--color-primary);margin-bottom:8px;" />
+          <div style="font-size:12px;color:var(--color-primary);font-weight:600;">Preview — belum disimpan</div>`;
+      }
+      uploadBtn.textContent = '✅ Gambar dipilih';
+      uploadBtn.dataset.pendingImage = base64;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // Simpan pengaturan
+  saveBtn?.addEventListener('click', () => {
+    const pendingImage = uploadBtn?.dataset.pendingImage || null;
+    const batasMenit = Number(document.getElementById('batasWaktuInput')?.value) || 15;
+
+    const update = { batasWaktuMenit: batasMenit };
+    if (pendingImage) update.qrImage = pendingImage;
+
+    saveSettings(update);
+    renderQrSettingsPreview();
+
+    if (pendingImage) {
+      uploadBtn.textContent = '📷 Pilih Gambar QR Code';
+      delete uploadBtn.dataset.pendingImage;
+    }
+
+    if (savedMsg) {
+      savedMsg.style.display = 'block';
+      setTimeout(() => { savedMsg.style.display = 'none'; }, 3000);
+    }
+    showToast('Pengaturan QR tersimpan!', 'success');
+  });
+}
+
 // ─── Init ─────────────────────────────────────────────────────────────────────
 
 async function init() {
@@ -693,6 +778,9 @@ async function init() {
 
   // Menu manage button
   document.getElementById('addMenuBtn')?.addEventListener('click', openAddMenuModal);
+
+  // QR settings
+  bindQrSettings();
 
   // Cek sesi aktif
   const ownerSession  = getActiveSession();

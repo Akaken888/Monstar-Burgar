@@ -14,6 +14,7 @@ const KEYS = {
   USERS: 'mb_users',
   AUDIT_LOG: 'mb_audit_log',
   COUNTERS: 'mb_counters',
+  SETTINGS: 'mb_settings',      // ← tambahan: QR image + nama toko
 };
 
 // sessionStorage key
@@ -381,4 +382,28 @@ function normalizeHp(hp) {
  */
 export function getOrdersByCustomer(customerId) {
   return getOrders().filter(o => o.customerId === customerId);
+}
+
+// ─── SETTINGS (QR code + info toko) ──────────────────────────────────────────
+
+/**
+ * Ambil pengaturan toko.
+ * @returns {{ qrImage: string|null, namaToko: string, batasWaktuMenit: number }}
+ */
+export function getSettings() {
+  const defaults = { qrImage: null, namaToko: 'Monstar Burgers', batasWaktuMenit: 15 };
+  try {
+    const raw = localStorage.getItem(KEYS.SETTINGS);
+    return raw ? { ...defaults, ...JSON.parse(raw) } : defaults;
+  } catch {
+    return defaults;
+  }
+}
+
+/** Simpan pengaturan toko (partial update). */
+export function saveSettings(perubahan) {
+  const current = getSettings();
+  const updated = { ...current, ...perubahan };
+  writeJSON(KEYS.SETTINGS, updated);
+  return updated;
 }
