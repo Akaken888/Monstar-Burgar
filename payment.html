@@ -370,8 +370,8 @@
 
     <!-- Info box -->
     <div class="info-box">
-      <span class="info-box__icon">ℹ️</span>
-      <span>Pembayaran dikonfirmasi oleh kasir setelah transfer berhasil. Halaman ini otomatis terupdate. Jangan tutup halaman ini sebelum menerima konfirmasi.</span>
+      <span class="info-box__icon">📲</span>
+      <span>Scan QR di atas lalu transfer sesuai total. Setelah transfer berhasil, tekan tombol <strong>"Saya Sudah Bayar"</strong> di bawah.</span>
     </div>
 
     <!-- Confirmed Box (tersembunyi) -->
@@ -396,7 +396,10 @@
 
     <!-- Tombol aksi -->
     <div id="actionBtns" style="display:flex;flex-direction:column;gap:12px;">
-      <a href="index.html" class="btn-back" id="backBtn">← Kembali ke Menu</a>
+      <button type="button" class="btn-back" id="sudahBayarBtn">
+        ✅ Saya Sudah Bayar
+      </button>
+      <a href="index.html" class="btn-secondary">← Kembali ke Menu</a>
     </div>
 
   </div>
@@ -665,7 +668,50 @@
   }
 
   // ── Jalankan saat halaman siap ──
-  document.addEventListener('DOMContentLoaded', init);
+  document.addEventListener('DOMContentLoaded', () => {
+    init();
+
+    // Tombol "Saya Sudah Bayar" — langsung set Lunas tanpa perlu konfirmasi pemilik
+    document.getElementById('sudahBayarBtn')?.addEventListener('click', () => {
+      if (isConfirmed || isExpired) return;
+      if (!nomorPesanan) return;
+
+      if (!confirm('Konfirmasi bahwa kamu sudah transfer sesuai total yang tertera?')) return;
+
+      // Update status payment ke Lunas langsung di localStorage
+      try {
+        const payments = readLS(KEYS.PAYMENTS);
+        const idx = payments.findIndex(p => p.nomorPesanan === nomorPesanan);
+        if (idx === -1) { alert('Data pembayaran tidak ditemukan.'); return; }
+
+        const now = new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Jakarta' }).replace(' ', 'T') + '+07:00';
+        payments[idx].status = 'Lunas';
+        payments[idx].waktuVerifikasi = now;
+        payments[idx].dikonfirmasiOleh = 'Pelanggan (self-confirm)';
+
+        localStorage.setItem(KEYS.PAYMENTS, JSON.stringify(payments));
+
+        // Juga update audit log
+        try {
+          const logs = readLS('mb_audit_log');
+          logs.push({
+            id: 'log_' + Date.now().toString(36),
+            waktu: now,
+            nomorPesanan,
+            aksi: 'PEMBAYARAN_DIKONFIRMASI',
+            nilaiLama: 'Menunggu Konfirmasi',
+            nilaiBaru: 'Lunas',
+            aktor: 'Pelanggan',
+          });
+          localStorage.setItem('mb_audit_log', JSON.stringify(logs));
+        } catch {}
+
+        setConfirmed(payments[idx]);
+      } catch (e) {
+        alert('Gagal menyimpan konfirmasi: ' + e.message);
+      }
+    });
+  });
   </script>
 </body>
 </html>
